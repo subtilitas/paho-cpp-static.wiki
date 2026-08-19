@@ -2,18 +2,19 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 94 tests, 572 checks, 0 failed checks in 0 tests
+**Last CI run:** 113 tests, 651 checks, 0 failed checks in 0 tests
 
-**94 tests across 6 suites.**
+**113 tests across 7 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `test_client.cpp` | 42 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
-| `test_codec.cpp` | 25 | Encode/decode round trips, golden byte sequences, and malformed input. |
+| `test_client.cpp` | 44 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
+| `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
 | `test_to_string.cpp` | 5 |  |
 | `test_topic.cpp` | 7 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
+| `test_tx_queue.cpp` | 9 |  |
 
 
 ## Why a hand-rolled harness
@@ -57,6 +58,8 @@ misreading of the specification; a real broker will not.
 - `client_publishes_qos0_without_taking_a_slot`
 - `client_completes_qos1_handshake`
 - `client_completes_qos2_handshake`
+- `client_resends_pubrel_on_a_repeated_pubrec`
+- `client_resubscribing_an_existing_filter_updates_it_in_place`
 - `client_reports_full_inflight_window`
 - `client_rejects_payload_larger_than_persisted_slot`
 - `client_rejects_publish_when_not_connected`
@@ -118,6 +121,14 @@ misreading of the specification; a real broker will not.
 - `codec_publish_rejects_dup_on_qos0`
 - `codec_rejects_qos_outside_the_defined_range`
 - `codec_connack_rejects_session_present_with_a_refusal`
+- `codec_connect_rejects_fields_that_cannot_be_length_prefixed`
+- `codec_publish_rejects_an_unusable_topic`
+- `codec_subscribe_rejects_an_unusable_filter`
+- `codec_unsubscribe_rejects_an_empty_list_or_filter`
+- `codec_requires_a_packet_id_where_the_wire_format_has_one`
+- `codec_encode_ack_rejects_a_type_that_is_not_an_ack`
+- `codec_peek_reports_incomplete_on_an_empty_buffer`
+- `codec_decode_rejects_undersized_bodies`
 - `codec_string_helpers_roundtrip`
 
 </details>
@@ -166,5 +177,19 @@ misreading of the specification; a real broker will not.
 - `topic_filter_validation`
 - `topic_name_validation`
 - `topic_empty_levels_are_significant`
+
+</details>
+
+<details><summary><code>test_tx_queue.cpp</code></summary>
+
+- `tx_queue_starts_empty`
+- `tx_queue_round_trips_bytes_in_order`
+- `tx_queue_refuses_more_than_capacity`
+- `tx_queue_reports_full_when_it_is`
+- `tx_queue_compacts_to_make_room_and_keeps_the_unsent_bytes`
+- `tx_queue_compaction_cannot_conjure_space`
+- `tx_queue_resets_to_the_front_once_drained`
+- `tx_queue_clamps_oversized_commit_and_consume`
+- `tx_queue_clear_discards_everything`
 
 </details>
