@@ -1,0 +1,170 @@
+# Test inventory
+
+Generated from `tests/` on every push, so this cannot drift from what actually runs.
+
+**Last CI run:** 94 tests, 572 checks, 0 failed checks in 0 tests
+
+**94 tests across 6 suites.**
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `test_client.cpp` | 42 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
+| `test_codec.cpp` | 25 | Encode/decode round trips, golden byte sequences, and malformed input. |
+| `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
+| `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
+| `test_to_string.cpp` | 5 |  |
+| `test_topic.cpp` | 7 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
+
+
+## Why a hand-rolled harness
+
+The library is compiled `-fno-exceptions`. A framework that reports
+failures by throwing would quietly undermine the property under test,
+so `tests/test_harness.hpp` is about 100 lines with a fixed-size
+registration table that never allocates.
+
+## The load-bearing suite
+
+`test_no_alloc.cpp` is the one that matters. It replaces global
+`operator new` with a counting version, arms it, and drives a full
+session — connect, subscribe, publish at all three QoS levels,
+inbound traffic, keep-alive, retransmission, table exhaustion, a
+malformed-packet teardown and disconnect — then asserts the counter
+is still zero. A second case proves construction does not allocate
+either, so a `Client` can live in `.bss` on a target with no heap
+linked at all.
+
+## Beyond the unit tests
+
+CI also runs the suite under AddressSanitizer and
+UndefinedBehaviorSanitizer, and stands up a real Mosquitto broker to
+exercise QoS 0/1/2 in both directions, failing the build if the
+broker logs a protocol error. Unit tests can agree with a
+misreading of the specification; a real broker will not.
+
+## Full test list
+
+
+<details><summary><code>test_client.cpp</code></summary>
+
+- `client_completes_connect_handshake`
+- `client_waits_for_slow_transport_connect`
+- `client_reports_refused_connection`
+- `client_times_out_a_stalled_handshake`
+- `client_rejects_anonymous_id_on_a_resumable_session`
+- `client_rejects_second_connect_while_active`
+- `client_rejects_oversized_client_id`
+- `client_publishes_qos0_without_taking_a_slot`
+- `client_completes_qos1_handshake`
+- `client_completes_qos2_handshake`
+- `client_reports_full_inflight_window`
+- `client_rejects_payload_larger_than_persisted_slot`
+- `client_rejects_publish_when_not_connected`
+- `client_rejects_wildcards_in_publish_topic`
+- `client_retransmits_unacked_publish_with_dup`
+- `client_delivers_qos0_message`
+- `client_acks_inbound_qos1`
+- `client_deduplicates_inbound_qos2`
+- `client_holds_back_qos2_when_tracking_table_is_full`
+- `client_subscribes_and_routes_to_handler`
+- `client_drops_subscription_the_broker_refused`
+- `client_unsubscribes_on_unsuback`
+- `client_survives_a_refusal_that_compacts_the_table`
+- `client_unsubscribes_regardless_of_argument_order`
+- `client_rejects_invalid_filter`
+- `client_reports_full_subscription_table`
+- `client_resubscribes_when_broker_lost_the_session`
+- `client_resubscribes_after_a_clean_session_reconnect`
+- `client_pings_before_the_keep_alive_expires`
+- `client_drops_connection_when_pingresp_never_arrives`
+- `client_survives_byte_at_a_time_transport`
+- `client_holds_data_while_transport_refuses_writes`
+- `client_defers_acks_instead_of_dropping_the_session`
+- `client_reports_transport_close`
+- `client_rejects_malformed_inbound_packet`
+- `client_rejects_packet_larger_than_receive_buffer`
+- `client_rejects_packets_a_server_must_not_send`
+- `client_handles_several_packets_in_one_read`
+- `client_sends_disconnect_then_closes`
+- `client_abort_skips_the_disconnect_packet`
+- `client_keeps_inflight_across_a_non_clean_reconnect`
+- `client_discards_inflight_on_a_clean_reconnect`
+
+</details>
+
+<details><summary><code>test_codec.cpp</code></summary>
+
+- `codec_connect_matches_golden_bytes`
+- `codec_connect_sets_will_and_credential_flags`
+- `codec_connect_rejects_password_without_username`
+- `codec_connect_reports_buffer_too_small`
+- `codec_publish_qos0_roundtrips`
+- `codec_publish_qos2_carries_packet_id`
+- `codec_publish_rejects_qos_without_packet_id`
+- `codec_publish_decode_rejects_empty_topic`
+- `codec_publish_decode_rejects_truncated_topic`
+- `codec_publish_decode_rejects_dup_on_qos0`
+- `codec_acks_roundtrip`
+- `codec_ack_rejects_zero_packet_id`
+- `codec_subscribe_encodes_filters_and_qos`
+- `codec_subscribe_rejects_empty_list`
+- `codec_unsubscribe_encodes_filters`
+- `codec_connack_decodes`
+- `codec_connack_rejects_reserved_bits_and_bad_code`
+- `codec_suback_decodes_return_codes`
+- `codec_suback_rejects_invalid_return_code`
+- `codec_empty_packets`
+- `codec_peek_reports_incomplete_until_header_arrives`
+- `codec_publish_rejects_dup_on_qos0`
+- `codec_rejects_qos_outside_the_defined_range`
+- `codec_connack_rejects_session_present_with_a_refusal`
+- `codec_string_helpers_roundtrip`
+
+</details>
+
+<details><summary><code>test_no_alloc.cpp</code></summary>
+
+- `zero_allocations_during_a_full_session`
+- `zero_allocations_during_construction`
+- `zero_allocations_under_error_and_exhaustion_paths`
+- `client_footprint_is_a_pure_function_of_config`
+
+</details>
+
+<details><summary><code>test_packet.cpp</code></summary>
+
+- `vbi_encodes_spec_boundaries`
+- `vbi_decodes_spec_boundaries`
+- `vbi_rejects_out_of_range_value`
+- `vbi_encode_reports_small_buffer`
+- `vbi_decode_reports_incomplete_prefix`
+- `vbi_decode_rejects_five_byte_encoding`
+- `vbi_decode_rejects_non_minimal_encoding`
+- `fixed_header_roundtrips_publish_flags`
+- `fixed_header_enforces_mandated_flag_bits`
+- `fixed_header_rejects_reserved_and_bad_qos`
+- `fixed_header_sizes_account_for_vbi`
+
+</details>
+
+<details><summary><code>test_to_string.cpp</code></summary>
+
+- `to_string_names_every_packet_type`
+- `to_string_names_every_connack_code`
+- `to_string_names_every_error`
+- `to_string_names_every_state`
+- `is_retryable_covers_only_the_flow_control_codes`
+
+</details>
+
+<details><summary><code>test_topic.cpp</code></summary>
+
+- `topic_exact_matches`
+- `topic_multilevel_wildcard`
+- `topic_singlelevel_wildcard`
+- `topic_dollar_topics_are_shielded_from_wildcards`
+- `topic_filter_validation`
+- `topic_name_validation`
+- `topic_empty_levels_are_significant`
+
+</details>
