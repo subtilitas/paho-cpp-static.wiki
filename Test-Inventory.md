@@ -2,13 +2,13 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 113 tests, 651 checks, 0 failed checks in 0 tests
+**Last CI run:** 128 tests, 706 checks, 0 failed checks in 0 tests
 
-**113 tests across 7 suites.**
+**128 tests across 7 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `test_client.cpp` | 44 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
+| `test_client.cpp` | 59 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
@@ -78,6 +78,21 @@ misreading of the specification; a real broker will not.
 - `client_reports_full_subscription_table`
 - `client_resubscribes_when_broker_lost_the_session`
 - `client_resubscribes_after_a_clean_session_reconnect`
+- `client_rejects_credentials_longer_than_the_config`
+- `client_rejects_a_will_topic_that_is_not_a_topic_name`
+- `client_rejects_a_publish_topic_longer_than_the_config`
+- `client_rejects_more_filters_than_one_packet_may_carry`
+- `client_refuses_to_subscribe_or_unsubscribe_while_disconnected`
+- `client_reports_a_full_pending_ack_table`
+- `client_unsubscribes_a_filter_it_never_held`
+- `client_disconnect_and_step_are_safe_when_idle`
+- `client_disconnect_before_connack_closes_without_a_disconnect_packet`
+- `client_keep_alive_of_zero_disables_pinging`
+- `client_rejects_a_pingresp_with_a_body`
+- `client_rejects_a_second_connack`
+- `client_rejects_a_publish_before_the_session_is_up`
+- `client_tolerates_acks_for_ids_it_is_not_tracking`
+- `client_rejects_a_suback_that_answers_the_wrong_number_of_filters`
 - `client_pings_before_the_keep_alive_expires`
 - `client_drops_connection_when_pingresp_never_arrives`
 - `client_survives_byte_at_a_time_transport`
