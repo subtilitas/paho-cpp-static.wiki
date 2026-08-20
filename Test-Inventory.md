@@ -2,14 +2,16 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 128 tests, 706 checks, 0 failed checks in 0 tests
+**Last CI run:** 137 tests, 990 checks, 0 failed checks in 0 tests
 
-**128 tests across 7 suites.**
+**137 tests across 9 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `test_client.cpp` | 59 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
+| `test_config_profiles.cpp` | 7 |  |
+| `test_encode_bounds.cpp` | 2 |  |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
 | `test_to_string.cpp` | 5 |  |
@@ -145,6 +147,25 @@ misreading of the specification; a real broker will not.
 - `codec_peek_reports_incomplete_on_an_empty_buffer`
 - `codec_decode_rejects_undersized_bodies`
 - `codec_string_helpers_roundtrip`
+
+</details>
+
+<details><summary><code>test_config_profiles.cpp</code></summary>
+
+- `config_with_no_inflight_window_refuses_qos_above_zero`
+- `config_with_a_tiny_transmit_queue_reports_it_rather_than_overrunning`
+- `config_with_a_packet_larger_than_the_queue_reports_buffer_too_small`
+- `config_with_a_tiny_receive_buffer_ends_the_session_on_an_oversized_packet`
+- `config_with_retransmission_disabled_holds_until_the_reconnect`
+- `config_with_single_slot_tables_still_completes_a_session`
+- `config_with_one_inbound_slot_holds_back_a_second_qos2_message`
+
+</details>
+
+<details><summary><code>test_encode_bounds.cpp</code></summary>
+
+- `encoders_never_write_past_the_buffer_they_are_given`
+- `encoders_handle_a_two_byte_remaining_length_at_every_size`
 
 </details>
 
