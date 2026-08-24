@@ -2,9 +2,9 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 137 tests, 990 checks, 0 failed checks in 0 tests
+**Last CI run:** 151 tests, 1086 checks, 0 failed checks in 0 tests
 
-**137 tests across 9 suites.**
+**151 tests across 11 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -14,9 +14,11 @@ Generated from `tests/` on every push, so this cannot drift from what actually r
 | `test_encode_bounds.cpp` | 2 |  |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
+| `test_step_bounds.cpp` | 4 |  |
 | `test_to_string.cpp` | 5 |  |
 | `test_topic.cpp` | 7 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
 | `test_tx_queue.cpp` | 9 |  |
+| `test_utf8.cpp` | 10 |  |
 
 
 ## Why a hand-rolled harness
@@ -194,6 +196,15 @@ misreading of the specification; a real broker will not.
 
 </details>
 
+<details><summary><code>test_step_bounds.cpp</code></summary>
+
+- `step_does_a_bounded_amount_of_work_per_call`
+- `the_work_per_step_does_not_grow_with_what_the_peer_has_queued`
+- `a_flooded_client_still_makes_progress_across_steps`
+- `a_receive_buffer_packed_with_packets_drains_in_one_step`
+
+</details>
+
 <details><summary><code>test_to_string.cpp</code></summary>
 
 - `to_string_names_every_packet_type`
@@ -227,5 +238,20 @@ misreading of the specification; a real broker will not.
 - `tx_queue_resets_to_the_front_once_drained`
 - `tx_queue_clamps_oversized_commit_and_consume`
 - `tx_queue_clear_discards_everything`
+
+</details>
+
+<details><summary><code>test_utf8.cpp</code></summary>
+
+- `utf8_accepts_well_formed_sequences`
+- `utf8_accepts_what_the_spec_only_discourages`
+- `utf8_rejects_the_null_character`
+- `utf8_rejects_overlong_encodings`
+- `utf8_rejects_surrogates_and_out_of_range_code_points`
+- `utf8_rejects_structurally_malformed_sequences`
+- `topic_validation_rejects_malformed_utf8`
+- `encoder_refuses_to_emit_a_malformed_string`
+- `a_publish_with_a_malformed_topic_ends_the_session`
+- `a_publish_with_a_well_formed_multibyte_topic_is_delivered`
 
 </details>

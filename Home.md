@@ -18,15 +18,25 @@ run time.
   returns an `mqtt::Error`.
 - **No OS dependency.** No threads, no mutexes, no sockets, no `<chrono>`. You
   implement two small interfaces; the client never blocks.
+- **`step()` returns.** One call does a bounded amount of work no matter what
+  the peer sends: the receive path caps its `recv()` calls per step, the drain
+  loop strictly shrinks its buffer each pass, and there is no recursion
+  anywhere on the protocol path. With no allocation to block on and no lock to
+  contend, `step()` has a computable worst case rather than a hopeful one —
+  which is the property that lets it sit in a superloop next to a watchdog.
+  CI measures the stack on the target and fails on a dynamically sized frame.
 - **C++ throughout**, so there is no C wrapper to write and no `void*` context
   pointers to keep alive.
 - **Serialization on the [Embedded Template Library](https://www.etlcpp.com/)**,
   using `etl::byte_stream_writer` / `etl::byte_stream_reader`, which report
   overruns as `bool` / `etl::optional` rather than throwing.
 
-Roughly 2 400 lines of library, and about 1 KB of RAM at the small end. Flash
-and RAM figures are measured on every push — see
-[Memory footprint](https://github.com/subtilitas/paho-cpp-static/wiki/Memory-Footprint).
+Roughly 2 400 lines of library, and about 1 KB of RAM at the small end. Flash,
+RAM and stack are measured on every push — on the host, and cross-compiled for
+Cortex-M0+ and Cortex-M4 — see
+[Memory footprint](https://github.com/subtilitas/paho-cpp-static/wiki/Memory-Footprint)
+and the [Cross-compile](https://github.com/subtilitas/paho-cpp-static/actions/workflows/cross.yml)
+job summaries.
 
 ---
 
@@ -163,8 +173,9 @@ guidance and worked examples for sensor, reliable-sensor and gateway profiles.
 Implemented: CONNECT/CONNACK with will and credentials, PUBLISH at QoS 0/1/2 in
 both directions with full acknowledgement handshakes and DUP retransmission,
 SUBSCRIBE/SUBACK, UNSUBSCRIBE/UNSUBACK, PINGREQ/PINGRESP keep-alive, DISCONNECT,
-topic wildcard matching, and automatic re-subscription after a session the
-broker did not retain.
+topic wildcard matching, UTF-8 validation of every string field in both
+directions (§1.5.3, overlong encodings and surrogates included), and automatic
+re-subscription after a session the broker did not retain.
 
 Deliberately absent: MQTT 5.0 properties, WebSocket transport, HTTP/SOCKS
 proxying, on-disk persistence, MQTT 3.1 (protocol level 3), and automatic
@@ -260,7 +271,7 @@ Also verified:
 - CodeQL, clang-tidy and clang-format run on every push. They are advisory
   while their findings are triaged, rather than gating from day one on a
   backlog nobody has read — see
-  [docs/static-analysis.md](docs/static-analysis.md) for where that has got to.
+  [Static analysis](Static-Analysis) for where that has got to.
 - `nm` on the library and on a full `Client` instantiation shows no reference to
   `malloc`, `operator new`, `__cxa_throw`, `_Unwind_*` or any typeinfo symbol.
 - Interoperates with Mosquitto at QoS 0/1/2 in both directions, with the
@@ -287,7 +298,8 @@ from the suite itself — so none of them can quietly drift out of date.
 | [Porting guide](Porting) | implementing `Transport` and `Clock`, platform notes, TLS, how to verify a port |
 | [Configuration](Configuration) | every config knob, sizing guidance, worked profiles |
 | [Comparison with Paho](Comparison-with-Paho) | differences from Eclipse Paho MQTT C and the reasoning |
-| [docs/static-analysis.md](docs/static-analysis.md) | CodeQL, clang-tidy and clang-format: what they report and the state of the triage |
+| [Static analysis](Static-Analysis) | CodeQL, clang-tidy and clang-format: what they report and the state of the triage |
+| [MISRA C++:2023](MISRA) | MISRA C++:2023 self-assessment — the constructs measured, the two deviations, and what a real compliance claim would still need |
 
 ## Layout
 

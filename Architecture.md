@@ -127,6 +127,63 @@ been passed to your `on_disconnect` handler. Back-pressure — a transport that
 will not accept bytes — is *not* an error; the data stays queued and `step()`
 returns `Ok`.
 
+## Why `step()` always returns
+
+The memory guarantees get the attention, but on a device with a watchdog the
+question that decides whether this library is usable is a different one: if I
+call `step()` between two other jobs, do I get control back, and when.
+
+Four things make the answer yes, and all four are structural rather than
+careful:
+
+**The receive path has a round budget.** `pump_rx()` will call
+`Transport::recv()` at most `kMaxRecvRoundsPerStep` times before returning,
+however much the peer has queued. A broker that always has another packet ready
+gets eight buffers' worth of attention per step and no more; the rest waits for
+the next call. This is the only place in the client where the peer could
+otherwise set the pace.
+
+**The drain loop cannot spin.** `drain_rx()` is written `for (;;)`, which looks
+like the opposite of a guarantee, but every path through the body either
+returns or consumes at least one whole packet and shifts the remainder down.
+The buffer strictly shrinks, so the loop is bounded by how many packets fit in
+`rx_buffer_size` — a compile-time number.
+
+**There is no recursion.** Nothing on the protocol path calls itself, directly
+or through the packet dispatcher: `handle_packet()` fans out to handlers that
+return. `topic_matches()` is iterative for the same reason, and says so. Stack
+depth is therefore a property of the call graph, not of the input.
+
+**There is nothing to block on.** No allocation, so no allocator to wait for.
+No locks, so no contention and no priority inversion. No syscalls, because the
+transport is yours and is required never to block. `step()` can be slow only in
+proportion to work it actually did.
+
+Taken together the cost of a step is a function of the configuration you chose,
+not of the peer's behaviour — which is the same claim `sizeof(Client<Cfg>)`
+makes about memory, applied to time.
+
+### What is measured, and what is not
+
+The cross-compile job builds with `-fstack-usage` and reads GCC's per-function
+frame sizes back out. It **fails** if any frame is dynamically sized, which
+would mean a VLA or `alloca` and an unbounded stack demand. Since there is none,
+and since nothing recurses, the sum of every frame is a hard upper bound on
+what the library can ask of the stack. It is a loose bound — no real call path
+reaches every function at once — but it is a bound, and it is published per
+target rather than asserted.
+
+Two honest limits. It does not include whatever your `Transport` needs beneath
+it, which on a TLS stack will dwarf this. And a *worst-case execution time* in
+cycles is a different exercise needing a call-graph tool and a target model;
+what is claimed here is termination and a bound on work, not a number of
+microseconds.
+
+`tests/test_step_bounds.cpp` holds the behavioural half: a broker that never
+stops talking, and the assertion that the work done per `step()` does not grow
+with how much it has queued.
+
+
 ## Buffers
 
 **Receive** is a single linear buffer. Bytes accumulate at the tail; complete
@@ -214,7 +271,42 @@ The codec rejects, as protocol errors, several things Paho tolerates:
 | Reserved bits set in CONNACK flags | forbidden by §3.2.2.1 |
 | Packet id 0 where one is required | forbidden by §2.3.1 |
 | Server sending CONNECT/SUBSCRIBE/PINGREQ/DISCONNECT | client-to-server only |
+| Malformed UTF-8 in any string field | forbidden by §1.5.3; see below |
 
 On a device that has to stay up unattended, failing loudly on a desynchronised
 stream and reconnecting beats guessing at what the peer meant and delivering
 corrupted messages to the application.
+
+### UTF-8
+
+MQTT strings are UTF-8 (§1.5.3), and `is_valid_mqtt_string()` in `utf8.cpp`
+enforces it on both sides: a malformed inbound string is `MalformedPacket` and
+ends the session, as the spec requires of a receiver, and the encoder refuses
+to emit one for the same reason it refuses `DUP` at QoS 0 — those entry points
+are documented as API and must not build a packet the peer is obliged to
+reject.
+
+What that rules out, beyond the obvious truncated and stray bytes: the
+five- and six-byte forms RFC 3629 removed, code points above U+10FFFF, the
+UTF-16 surrogate halves, U+0000 (§1.5.3-2 — well-formed UTF-8 and still
+forbidden), and **overlong encodings**.
+
+The overlongs are the ones that matter. An overlong lets one value be spelled
+in more bytes than it needs, so `sport/+` and an overlong rendering of the same
+characters are different byte strings naming the same topic. A broker whose
+access control matches on bytes and a client that decodes to characters then
+disagree about which topic is under discussion, and the disagreement is
+attacker-chosen. This is the same reasoning that makes `vbi_decode` reject
+non-minimal variable byte integers, applied one layer up.
+
+Two things are deliberately allowed. **U+FEFF** — §1.5.3-3 says a receiver must
+not skip or strip a byte order mark, so it has to accept one. And **control
+characters**, which the spec only says a sender *should not* include; rejecting
+on a SHOULD would drop traffic a conforming peer is entitled to send.
+
+There is no option to switch this off. It costs a few hundred bytes of flash —
+`utf8.cpp` has its own row in the
+[Memory footprint](Memory-Footprint) table, so the number is measured per
+target rather than argued about — and a configuration switch whose wrong
+setting produces a silently non-conformant client is worth more than that in
+documentation, test matrix and support.
