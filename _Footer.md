@@ -1,1 +1,1 @@
-Generated from [`c8033d8`](https://github.com/subtilitas/paho-cpp-static/commit/c8033d8e8fd9e09ca0b316d0a26a09e06b065848). Edits made here are overwritten — change the sources under `docs/` instead.
+Generated from [`fbb234a`](https://github.com/subtilitas/paho-cpp-static/commit/fbb234afb79ae1612747d20547f75c9cf27f2934). Edits made here are overwritten — change the sources under `docs/` instead.
