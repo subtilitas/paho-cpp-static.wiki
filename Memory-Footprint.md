@@ -5,8 +5,9 @@ Every buffer and table in the client is sized from its `Config` type, so
 behind a pointer. The numbers below are **measured on every push**, not written
 down once and left to rot.
 
-Measured with `c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` on `x86_64`. Treat them as indicative for a
-Cortex-M rather than a promise; the relative shape is what transfers.
+Measured with `c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` targeting `x86_64-linux-gnu`.
+
+This is a **host** build. Treat the numbers as indicative for a Cortex-M rather than a promise; the relative shape is what transfers. Where a cross-compiled table exists for the same commit, that one is the number to trust.
 
 ## RAM: `sizeof(Client<Cfg>)`
 
