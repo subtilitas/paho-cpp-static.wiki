@@ -329,3 +329,7 @@ source code is present here**. The client is an independent implementation
 written against the OASIS MQTT 3.1.1 specification. See
 [Licence and notices](Notices) for the full provenance statement and third-party
 notices.
+
+---
+
+In collaboration with Claude Code.
