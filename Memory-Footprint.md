@@ -33,10 +33,10 @@ Compiled `-Os`, `.text` plus `.rodata` per object.
 |---|---|
 | `client.cpp` | 162 |
 | `codec.cpp` | 4817 |
-| `packet.cpp` | 1754 |
+| `packet.cpp` | 1728 |
 | `topic.cpp` | 937 |
 | `utf8.cpp` | 223 |
-| **total** | **7893** |
+| **total** | **7867** |
 
 A `Client<Cfg>` instantiation that touches every public entry point adds
 9109 bytes of code on top of the figures above — less in a real
