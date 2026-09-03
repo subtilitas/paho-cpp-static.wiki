@@ -2,12 +2,13 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 154 tests, 1134 checks, 0 failed checks in 0 tests
+**Last CI run:** 163 tests, 1179 checks, 0 failed checks in 0 tests
 
-**154 tests across 12 suites.**
+**163 tests across 13 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
+| `test_callback_reentrancy.cpp` | 7 |  |
 | `test_client.cpp` | 59 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
 | `test_config_profiles.cpp` | 7 |  |
@@ -17,7 +18,7 @@ Generated from `tests/` on every push, so this cannot drift from what actually r
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
 | `test_step_bounds.cpp` | 4 |  |
 | `test_to_string.cpp` | 5 |  |
-| `test_topic.cpp` | 7 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
+| `test_topic.cpp` | 9 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
 | `test_tx_queue.cpp` | 9 |  |
 | `test_utf8.cpp` | 10 |  |
 
@@ -50,6 +51,18 @@ misreading of the specification; a real broker will not.
 
 ## Full test list
 
+
+<details><summary><code>test_callback_reentrancy.cpp</code></summary>
+
+- `handler_may_abort_from_on_message`
+- `handler_may_abort_from_on_connect`
+- `handler_may_abort_from_on_suback`
+- `handler_may_abort_from_on_delivery_complete`
+- `handler_may_disconnect_from_on_message`
+- `step_from_a_handler_is_refused_rather_than_recursing`
+- `a_second_packet_after_an_aborting_handler_is_discarded`
+
+</details>
 
 <details><summary><code>test_client.cpp</code></summary>
 
@@ -233,6 +246,8 @@ misreading of the specification; a real broker will not.
 - `topic_filter_validation`
 - `topic_name_validation`
 - `topic_empty_levels_are_significant`
+- `a_filter_ending_in_a_separator_matches_its_own_topic`
+- `topic_matches_agrees_with_a_reference_over_every_short_pair`
 
 </details>
 

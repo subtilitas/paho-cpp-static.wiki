@@ -38,7 +38,25 @@ Handler for a received message.
 
 The message's topic and payload are views into the receive buffer and are valid only for the call.
 
-Handlers run inside step(), while the subscription table is being walked. Calling subscribe() or unsubscribe() from one would mutate that table mid-iteration, so don't: set a flag and act on it after step() returns. publish() is fine, as are all the introspection accessors.
+Handlers run inside step(), while the subscription table is being walked. What a handler may do to the client:
+
+- 
+
+publish(), and every introspection accessor: fine.
+
+- 
+
+disconnect() and abort(): fine. The session ends, and the rest of this step() is abandoned.
+
+- 
+
+subscribe() and unsubscribe(): no. They mutate the table being walked. Set a flag and act on it after step() returns.
+
+- 
+
+step(): refused, returning Error::Reentrant. It would re-drain the same bytes and re-enter this handler, without bound.
+
+Ending the session from a handler is supported rather than merely tolerated: abort() exists so a handler can drop the connection and let the broker publish the will, which is what a handler does on receiving a shutdown command.
 
 #### `ConnectHandler`
 
@@ -228,6 +246,8 @@ Advance the client.
 Call this regularly  at least several times per keep-alive interval. Never blocks.
 
 Returns Error::Ok when everything is fine (including when there was simply nothing to do). Any other value means the session has just ended; the same value was passed to the on_disconnect handler.
+
+Not callable from a handler. A handler runs inside step(), on the buffer step() is in the middle of draining, so a nested call re-drains the same bytes, re-enters the same handler and recurses without bound  which would break the bounded-stack guarantee this library measures in CI. The nested call returns Error::Reentrant and does nothing instead.
 
 #### `state`
 
@@ -1222,7 +1242,7 @@ Every fallible operation in this library reports failure through this enum.
 
 There are no exceptions and no error globals.
 
-Fixed at one byte. There are 22 codes and room for two hundred more, and the narrower type packs better next to the other small members: it takes eight bytes off sizeof(Client<DefaultConfig>) on a 64-bit build for nothing.
+Fixed at one byte. There are 23 codes and room for two hundred more, and the narrower type packs better next to the other small members: it takes eight bytes off sizeof(Client<DefaultConfig>) on a 64-bit build for nothing.
 
 The numeric values are spelled out because they are part of the public API rather than an accident of declaration order. Under the 1.x compatibility promise a code that is retired keeps its number and its slot, and the number is never reused for anything else. tests/test_error_values.cpp pins every one of them, so a change that would renumber the tail fails the suite instead of silently breaking a peer that stored the byte.
 
@@ -1250,6 +1270,7 @@ The numeric values are spelled out because they are part of the public API rathe
 | `ConnectTimeout` | Handshake did not finish within connect_timeout_ms. |
 | `TransportFailure` | Underlying transport reported an unrecoverable error. |
 | `TransportClosed` | Peer closed the connection. |
+| `Reentrant` | step() was called from inside a handler. See Client::step(). |
 
 #### `PacketType`
 
