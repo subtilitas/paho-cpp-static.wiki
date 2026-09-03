@@ -2,13 +2,13 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 163 tests, 1179 checks, 0 failed checks in 0 tests
+**Last CI run:** 165 tests, 1195 checks, 0 failed checks in 0 tests
 
-**163 tests across 13 suites.**
+**165 tests across 13 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `test_callback_reentrancy.cpp` | 7 |  |
+| `test_callback_reentrancy.cpp` | 9 |  |
 | `test_client.cpp` | 59 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
 | `test_config_profiles.cpp` | 7 |  |
@@ -61,6 +61,8 @@ misreading of the specification; a real broker will not.
 - `handler_may_disconnect_from_on_message`
 - `step_from_a_handler_is_refused_rather_than_recursing`
 - `a_second_packet_after_an_aborting_handler_is_discarded`
+- `a_handler_that_reconnects_does_not_write_to_the_closed_transport`
+- `dispatch_stops_once_a_handler_has_ended_the_session`
 
 </details>
 

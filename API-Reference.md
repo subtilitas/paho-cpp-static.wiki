@@ -117,7 +117,7 @@ void mqtt::Client< Cfg >::on_message(MessageHandler h) noexcept
 
 Fallback handler for messages no per-subscription handler matched.
 
-Dispatch is by filter match, not by "first match wins": a message that matches several subscriptions is delivered to each of their handlers. Subscribing to both "a/#" and "a/b" therefore sees "a/b" twice. This fallback runs only when no per-subscription handler matched at all.
+Dispatch is by filter match, not by "first match wins": a message that matches several subscriptions is delivered to each of their handlers, in table order  until one of them ends the session, after which the rest are not called. Subscribing to both "a/#" and "a/b" therefore sees "a/b" twice. This fallback runs only when no per-subscription handler matched at all.
 
 #### `on_connect`
 
@@ -245,9 +245,9 @@ Advance the client.
 
 Call this regularly  at least several times per keep-alive interval. Never blocks.
 
-Returns Error::Ok when everything is fine (including when there was simply nothing to do). Any other value means the session has just ended; the same value was passed to the on_disconnect handler.
+Returns Error::Ok when everything is fine (including when there was simply nothing to do). Any other value means the session has just ended and the same value was passed to the on_disconnect handler  with one exception, Error::Reentrant, which means only that this call came from inside a handler and did nothing. The session is untouched and no handler was notified, so `if (step() != Error::Ok) reconnect();` would tear down a healthy connection; a handler that calls step() should check for that code, and an application that never does cannot receive it.
 
-Not callable from a handler. A handler runs inside step(), on the buffer step() is in the middle of draining, so a nested call re-drains the same bytes, re-enters the same handler and recurses without bound  which would break the bounded-stack guarantee this library measures in CI. The nested call returns Error::Reentrant and does nothing instead.
+Refused from a handler, rather than forbidden there: the nested call returns Error::Reentrant and does nothing, and the session carries on. A handler runs inside step(), on the buffer step() is in the middle of draining, so a nested call would re-drain the same bytes, re-enter the same handler and recurse without bound  breaking the bounded-stack guarantee this library measures on target in CI.
 
 #### `state`
 

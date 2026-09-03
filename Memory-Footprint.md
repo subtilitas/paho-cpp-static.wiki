@@ -39,7 +39,7 @@ Compiled `-Os`, `.text` plus `.rodata` per object.
 | **total** | **7908** |
 
 A `Client<Cfg>` instantiation that touches every public entry point adds
-9236 bytes of code on top of the figures above — less in a real
+9263 bytes of code on top of the figures above — less in a real
 application, because the linker drops whatever you never call.
 
 ## Budgeting in your own build
