@@ -31,7 +31,7 @@ static mqtt::Client<MyConfig> client{transport, clock};
 #### `MessageHandler`
 
 ```cpp
-using mqtt::Client< Cfg >::MessageHandler = etl::delegate<void(const Message&)>
+using mqtt::Client< Cfg >::MessageHandler = detail::Handler<void(const Message&)>
 ```
 
 Handler for a received message.
@@ -43,7 +43,7 @@ Handlers run inside step(), while the subscription table is being walked. Callin
 #### `ConnectHandler`
 
 ```cpp
-using mqtt::Client< Cfg >::ConnectHandler = etl::delegate<void(const ConnackInfo&)>
+using mqtt::Client< Cfg >::ConnectHandler = detail::Handler<void(const ConnackInfo&)>
 ```
 
 Handler invoked once the broker has accepted the CONNECT.
@@ -51,7 +51,7 @@ Handler invoked once the broker has accepted the CONNECT.
 #### `DisconnectHandler`
 
 ```cpp
-using mqtt::Client< Cfg >::DisconnectHandler = etl::delegate<void(Error)>
+using mqtt::Client< Cfg >::DisconnectHandler = detail::Handler<void(Error)>
 ```
 
 Handler invoked when a session ends, with the reason it ended.
@@ -59,7 +59,7 @@ Handler invoked when a session ends, with the reason it ended.
 #### `DeliveryHandler`
 
 ```cpp
-using mqtt::Client< Cfg >::DeliveryHandler = etl::delegate<void(uint16_t)>
+using mqtt::Client< Cfg >::DeliveryHandler = detail::Handler<void(uint16_t)>
 ```
 
 Handler invoked when a QoS 1 or QoS 2 publish completes, given its packet id.
@@ -67,7 +67,7 @@ Handler invoked when a QoS 1 or QoS 2 publish completes, given its packet id.
 #### `SubackHandler`
 
 ```cpp
-using mqtt::Client< Cfg >::SubackHandler = etl::delegate<void(uint16_t, etl::span<const uint8_t>)>
+using mqtt::Client< Cfg >::SubackHandler = detail::Handler<void(uint16_t, etl::span<const uint8_t>)>
 ```
 
 Handler invoked on SUBACK with the packet id and the broker's granted QoS for each requested filter.
@@ -543,6 +543,92 @@ Drop `n` bytes from the front after the transport accepted them.
 
 ```cpp
 void mqtt::TxQueue< Capacity >::clear() noexcept
+```
+
+## `mqtt::detail::Handler`
+
+A callback slot: a delegate that refuses a temporary callable.
+
+A delegate stores a pointer to the callable rather than owning it, so one bound to a callable that dies at the end of the statement is left pointing at nothing. ETL deletes construction from an rvalue callable for that reason, but its constraint exempts anything convertible to a plain function pointer  which a capture-less lambda is. That exemption reopens the hole for exactly the inline lambda a caller is most likely to write:
+
+```cpp
+client.on_message([](const mqtt::Message& m) { handle(m); });   // rejected
+
+static auto handler = [](const mqtt::Message& m) { handle(m); };
+client.on_message(handler);                                     // fine
+```
+
+Any lvalue the caller keeps alive binds as before  a static, a member, or a named local that outlives the client. Only the temporary is rejected, and at compile time rather than by dangling at run time.
+
+Composition rather than derivation because etl::delegate is final. It holds one delegate and nothing else, so sizeof(Client<Cfg>) is unchanged.
+
+### Members
+
+#### `Delegate`
+
+```cpp
+using mqtt::detail::Handler< Sig >::Delegate = etl::delegate<Sig>
+```
+
+The underlying delegate.
+
+Exposed because binding a member function goes through its create():
+
+```cpp
+using H = mqtt::Client<Cfg>::MessageHandler;
+client.on_message(H::Delegate::create<Sensor, &Sensor::on_message>(sensor));
+```
+
+The object bound there must outlive the client, for the same reason a callable must.
+
+#### `Handler`
+
+```cpp
+mqtt::detail::Handler< Sig >::Handler() noexcept=default
+```
+
+An unset slot. call_if() on one does nothing.
+
+#### `Handler`
+
+```cpp
+mqtt::detail::Handler< Sig >::Handler(const Delegate &d) noexcept
+```
+
+Delegates built by Delegate::create() arrive as the delegate type.
+
+#### `Handler`
+
+```cpp
+mqtt::detail::Handler< Sig >::Handler(F &f) noexcept
+```
+
+A named callable, whose lifetime the caller owns.
+
+F deduces the const on a const lvalue, so this one template covers both.
+
+#### `call_if`
+
+```cpp
+auto mqtt::detail::Handler< Sig >::call_if(A &&... a) const
+```
+
+Invoke if a callable is bound; do nothing if not.
+
+#### `operator()`
+
+```cpp
+auto mqtt::detail::Handler< Sig >::operator()(A &&... a) const
+```
+
+Invoke unconditionally.
+
+Undefined if nothing is bound, exactly as for the underlying delegate  check is_valid() first.
+
+#### `is_valid`
+
+```cpp
+bool mqtt::detail::Handler< Sig >::is_valid() const noexcept
 ```
 
 ## `mqtt::Client::OutboundSlot`
@@ -1136,7 +1222,9 @@ Every fallible operation in this library reports failure through this enum.
 
 There are no exceptions and no error globals.
 
-Fixed at one byte. There are twenty-odd codes and room for two hundred more, and the narrower type packs better next to the other small members: it takes eight bytes off sizeof(Client<DefaultConfig>) on a 64-bit build for nothing.
+Fixed at one byte. There are 22 codes and room for two hundred more, and the narrower type packs better next to the other small members: it takes eight bytes off sizeof(Client<DefaultConfig>) on a 64-bit build for nothing.
+
+The numeric values are spelled out because they are part of the public API rather than an accident of declaration order. Under the 1.x compatibility promise a code that is retired keeps its number and its slot, and the number is never reused for anything else. tests/test_error_values.cpp pins every one of them, so a change that would renumber the tail fails the suite instead of silently breaking a peer that stored the byte.
 
 | Value | Meaning |
 |---|---|

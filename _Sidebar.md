@@ -8,6 +8,7 @@
 - [Comparison with Paho](Comparison-with-Paho)
 - [Static analysis](Static-Analysis)
 - [MISRA C++:2023](MISRA)
+- [Compatibility](Compatibility)
 - [Changelog](Changelog)
 - [Licence and notices](Notices)
 

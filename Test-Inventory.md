@@ -2,9 +2,9 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 151 tests, 1084 checks, 0 failed checks in 0 tests
+**Last CI run:** 154 tests, 1134 checks, 0 failed checks in 0 tests
 
-**151 tests across 11 suites.**
+**154 tests across 12 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -12,6 +12,7 @@ Generated from `tests/` on every push, so this cannot drift from what actually r
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
 | `test_config_profiles.cpp` | 7 |  |
 | `test_encode_bounds.cpp` | 2 |  |
+| `test_error_values.cpp` | 3 |  |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
 | `test_packet.cpp` | 11 | Variable byte integers against the spec's boundary table, and fixed-header flag validation. |
 | `test_step_bounds.cpp` | 4 |  |
@@ -168,6 +169,14 @@ misreading of the specification; a real broker will not.
 
 - `encoders_never_write_past_the_buffer_they_are_given`
 - `encoders_handle_a_two_byte_remaining_length_at_every_size`
+
+</details>
+
+<details><summary><code>test_error_values.cpp</code></summary>
+
+- `error_values_are_pinned`
+- `error_names_match_the_pinned_table`
+- `error_table_covers_the_whole_enumeration`
 
 </details>
 

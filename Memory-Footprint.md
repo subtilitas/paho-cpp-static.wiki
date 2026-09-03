@@ -13,10 +13,10 @@ This is a **host** build. Treat the numbers as indicative for a Cortex-M rather 
 
 | Configuration | rx buf | tx buf | inflight | subs | Total bytes |
 |---|---|---|---|---|---|
-| Sensor (QoS 0 only) | 256 | 256 | 0 | 2 | **1064** |
-| DefaultConfig | 1024 | 1024 | 4 | 8 | **4600** |
-| Reliable sensor | 512 | 1024 | 8 | 4 | **3624** |
-| Gateway | 4096 | 4096 | 16 | 32 | **23456** |
+| Sensor (QoS 0 only) | 256 | 256 | 0 | 2 | **1032** |
+| DefaultConfig | 1024 | 1024 | 4 | 8 | **4544** |
+| Reliable sensor | 512 | 1024 | 8 | 4 | **3568** |
+| Gateway | 4096 | 4096 | 16 | 32 | **23368** |
 
 The dominant term for QoS > 0 builds is
 `max_inflight_out × max_persisted_msg_size` — the per-slot buffers holding
@@ -32,14 +32,14 @@ Compiled `-Os`, `.text` plus `.rodata` per object.
 | Object | Bytes |
 |---|---|
 | `client.cpp` | 162 |
-| `codec.cpp` | 4817 |
+| `codec.cpp` | 4816 |
 | `packet.cpp` | 1728 |
 | `topic.cpp` | 937 |
 | `utf8.cpp` | 223 |
-| **total** | **7867** |
+| **total** | **7866** |
 
 A `Client<Cfg>` instantiation that touches every public entry point adds
-9109 bytes of code on top of the figures above — less in a real
+9160 bytes of code on top of the figures above — less in a real
 application, because the linker drops whatever you never call.
 
 ## Budgeting in your own build
