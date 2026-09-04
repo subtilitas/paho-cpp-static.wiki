@@ -245,6 +245,8 @@ Advance the client.
 
 Call this regularly  at least several times per keep-alive interval. Never blocks.
 
+The keep-alive is not a watchdog on the caller's loop. pump_rx() processes the PINGRESP before pump_keep_alive() looks at the clock, so a loop starved to one step() every 600 s against a 10 s keep-alive holds its session indefinitely as long as the broker answers. A starved loop is caught by the broker's 1.5x grace window, not here. Anything that must notice a late loop needs its own timer; ms_since_last_receive() is the value to hang one on.
+
 Returns Error::Ok when everything is fine (including when there was simply nothing to do). Any other value means the session has just ended and the same value was passed to the on_disconnect handler  with one exception, Error::Reentrant, which means only that this call came from inside a handler and did nothing. The session is untouched and no handler was notified, so `if (step() != Error::Ok) reconnect();` would tear down a healthy connection; a handler that calls step() should check for that code, and an application that never does cannot receive it.
 
 Refused from a handler, rather than forbidden there: the nested call returns Error::Reentrant and does nothing, and the session carries on. A handler runs inside step(), on the buffer step() is in the middle of draining, so a nested call would re-drain the same bytes, re-enter the same handler and recurse without bound  breaking the bounded-stack guarantee this library measures on target in CI.
@@ -311,7 +313,7 @@ uint32_t mqtt::Client< Cfg >::inbound_overflow_count() const noexcept
 
 Count of inbound QoS 2 messages dropped because the tracking table was full.
 
-A non-zero value means max_inflight_in is undersized for the broker's delivery rate.
+At a non-zero max_inflight_in a rising value means the table is undersized for the broker's delivery rate. At max_inflight_in == 0 the table is never anything but full, so this rises once per inbound QoS 2 message and is the only signal that they are being discarded.
 
 #### `tx_backpressure_count`
 
@@ -921,7 +923,9 @@ Concurrent outbound QoS 1 / QoS 2 messages awaiting acknowledgement.
 
 This is the MQTT "inflight window". Set to 0 to forbid QoS > 0 publishing entirely.
 
-Zero means none for every capacity that accepts it: the operation is refused rather than quietly given one slot. The storage does not quite go away, though. A zero-length array is ill-formed, so every table still declares one element that nothing is ever put into.
+Zero means none for every capacity that accepts it, rather than the one slot the storage still holds. For the three that bound a call the application makes  this one, max_subscriptions and max_pending_acks  that call is refused. max_inflight_in bounds what the broker sends, so there is no call to refuse; see the note there.
+
+The storage does not quite go away. A zero-length array is ill-formed, so every table still declares one element that nothing is ever put into.
 
 That residue only costs anything here, because an outbound slot carries a max_persisted_msg_size buffer  so setting max_inflight_out to 0 on its own leaves one buffer of that size that nothing can reach. Set max_persisted_msg_size to 0 alongside it, which shrinks the remaining slot's buffer to a single byte. The worked sensor profile in docs/configuration.md sets both.
 
@@ -944,6 +948,8 @@ constexpr size_t mqtt::DefaultConfig::max_inflight_in
 Packet ids of inbound QoS 2 messages received but not yet released.
 
 Used for duplicate suppression between PUBREC and PUBCOMP. Set to 0 to track none, which makes every inbound QoS 2 message an overflow: it is counted by inbound_overflow_count() and left for the broker to retransmit rather than being acknowledged.
+
+Zero is worth setting only on a client that never subscribes above QoS 1, because it saves no memory: the one-element residue plus struct padding absorbs the difference, and sizeof(Client<Cfg>) is unchanged against the default of 4. What it does change is that inbound QoS 2 becomes permanently undeliverable instead of transiently blocked, and silently so  no call was made, so there is no error to return, and MQTT 3.1.1 has no way to refuse the QoS to the peer. inbound_overflow_count() is the only evidence.
 
 #### `max_subscriptions`
 
