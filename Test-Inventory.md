@@ -2,16 +2,16 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 165 tests, 1195 checks, 0 failed checks in 0 tests
+**Last CI run:** 166 tests, 1204 checks, 0 failed checks in 0 tests
 
-**165 tests across 13 suites.**
+**166 tests across 13 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `test_callback_reentrancy.cpp` | 9 |  |
 | `test_client.cpp` | 59 | Handshakes, all three QoS flows, keep-alive, fragmentation, back-pressure and teardown. |
 | `test_codec.cpp` | 33 | Encode/decode round trips, golden byte sequences, and malformed input. |
-| `test_config_profiles.cpp` | 7 |  |
+| `test_config_profiles.cpp` | 8 |  |
 | `test_encode_bounds.cpp` | 2 |  |
 | `test_error_values.cpp` | 3 |  |
 | `test_no_alloc.cpp` | 4 | Global `operator new` replaced with a counter, then a full session driven through it. |
@@ -177,6 +177,7 @@ misreading of the specification; a real broker will not.
 - `config_with_retransmission_disabled_holds_until_the_reconnect`
 - `config_with_single_slot_tables_still_completes_a_session`
 - `config_with_one_inbound_slot_holds_back_a_second_qos2_message`
+- `a_capacity_configured_to_zero_means_none`
 
 </details>
 
