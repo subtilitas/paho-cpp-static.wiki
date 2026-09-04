@@ -6,6 +6,7 @@
 - [Porting guide](Porting)
 - [Configuration](Configuration)
 - [Comparison with Paho](Comparison-with-Paho)
+- [Testing](Testing)
 - [Static analysis](Static-Analysis)
 - [MISRA C++:2023](MISRA)
 - [Compatibility](Compatibility)

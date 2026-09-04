@@ -287,9 +287,9 @@ allocate, so a `Client` can live in `.bss` on a target with no heap linked.
 <!-- coverage:start -->
 | Metric | Covered | Total | Measured |
 |---|---|---|---|
-| Lines | 1221 | 1293 | 94.4% |
-| Branches | 850 | 961 | 88.4% |
-| Functions | 585 | 766 | 76.4% |
+| Lines | 1224 | 1295 | 94.5% |
+| Branches | 852 | 961 | 88.7% |
+| Functions | 623 | 823 | 75.7% |
 <!-- coverage:end -->
 
 Measured by `gcovr` on every push and published to
@@ -373,6 +373,7 @@ from the suite itself.
 | [Porting guide](Porting) | implementing `Transport` and `Clock`, platform notes, TLS, verifying a port |
 | [Configuration](Configuration) | every config knob, sizing guidance, worked profiles |
 | [Comparison with Paho](Comparison-with-Paho) | differences from Eclipse Paho MQTT C and the reasoning |
+| [Testing](Testing) | what is verified and how — suite, sanitizers, coverage, fuzzing, interop, and what is not tested |
 | [Static analysis](Static-Analysis) | what CodeQL, clang-tidy and clang-format report, and which of them gate |
 | [MISRA C++:2023](MISRA) | MISRA C++:2023 self-assessment — constructs measured, two deviations, what a real claim would need |
 | [Compatibility](Compatibility) | what a version number promises: the covered surface, what is excluded, the `Error` numbering rule |

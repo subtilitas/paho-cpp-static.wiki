@@ -2,9 +2,9 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 166 tests, 1204 checks, 0 failed checks in 0 tests
+**Last CI run:** 174 tests, 1246 checks, 0 failed checks in 0 tests
 
-**166 tests across 13 suites.**
+**174 tests across 14 suites.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -21,6 +21,7 @@ Generated from `tests/` on every push, so this cannot drift from what actually r
 | `test_topic.cpp` | 9 | Wildcard matching, using the examples from MQTT 3.1.1 section 4.7 verbatim. |
 | `test_tx_queue.cpp` | 9 |  |
 | `test_utf8.cpp` | 10 |  |
+| `test_wraparound.cpp` | 8 | The 16-bit packet id wrapping 65535 to 1, and the 32-bit millisecond clock crossing 2^32. |
 
 
 ## Why a hand-rolled harness
@@ -280,5 +281,18 @@ misreading of the specification; a real broker will not.
 - `encoder_refuses_to_emit_a_malformed_string`
 - `a_publish_with_a_malformed_topic_ends_the_session`
 - `a_publish_with_a_well_formed_multibyte_topic_is_delivered`
+
+</details>
+
+<details><summary><code>test_wraparound.cpp</code></summary>
+
+- `packet_ids_never_use_zero_and_wrap_from_65535_to_one`
+- `an_id_still_in_flight_is_not_reissued_across_the_wrap`
+- `a_qos2_handshake_straddling_the_wrap_completes`
+- `keep_alive_pings_once_across_the_clock_wrap`
+- `keep_alive_still_times_out_across_the_clock_wrap`
+- `retransmission_fires_once_across_the_clock_wrap`
+- `connect_timeout_measures_correctly_across_the_clock_wrap`
+- `ms_since_last_receive_stays_small_across_the_clock_wrap`
 
 </details>
