@@ -2,7 +2,7 @@
 
 Generated from `tests/` on every push, so this cannot drift from what actually runs.
 
-**Last CI run:** 174 tests, 1246 checks, 0 failed checks in 0 tests
+**Last CI run:** 174 tests, 1261 checks, 0 failed checks in 0 tests
 
 **174 tests across 14 suites.**
 
